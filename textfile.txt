@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bilingual Business App Quiz</title>
+    <style>
+        :root {
+            --primary-color: #4f46e5; /* Indigo */
+            --secondary-color: #4338ca;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-hindi: #64748b;
+            --success: #22c55e;
+            --error: #ef4444;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        h1 { margin: 0; font-size: 1.8rem; }
+        p.subtitle { margin-top: 5px; opacity: 0.9; }
+
+        .question-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e2e8f0;
+            transition: transform 0.2s;
+        }
+
+        .question-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .q-header {
+            margin-bottom: 20px;
+        }
+
+        .q-eng {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: #0f172a;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .q-hin {
+            font-size: 1.05rem;
+            color: var(--text-hindi);
+            font-weight: 500;
+            display: block;
+            border-left: 3px solid #cbd5e1;
+            padding-left: 10px;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .option-label:hover {
+            border-color: var(--primary-color);
+            background-color: #eef2ff;
+        }
+
+        input[type="radio"] {
+            margin-right: 12px;
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary-color);
+        }
+
+        .submit-btn {
+            background-color: var(--primary-color);
+            color: white;
+            width: 100%;
+            padding: 18px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 20px;
+            transition: background 0.3s;
+            box-shadow: 0 4px 6px rgba(79, 70, 229, 0.4);
+        }
+
+        .submit-btn:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .feedback {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .feedback.correct {
+            background-color: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+
+        .feedback.wrong {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        #result-modal {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 20px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+            text-align: center;
+            border-top: 5px solid var(--primary-color);
+            z-index: 1000;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Business Applications & Computer System</h1>
+        <p class="subtitle">Bilingual Practice Quiz (Hindi & English)</p>
+    </header>
+
+    <div id="loading" style="text-align:center; padding:20px;">Loading Quiz...</div>
+
+    <form id="quizForm" style="display:none;">
+        <div id="quiz-container"></div>
+        <button type="button" class="submit-btn" onclick="submitQuiz()">Submit & Check Score</button>
+    </form>
+</div>
+
+<div id="result-modal">
+    <h2 id="score-display"></h2>
+    <p id="score-msg"></p>
+    <button onclick="location.reload()" style="padding:10px 20px; background:#333; color:fff; border:none; border-radius:5px; cursor:pointer; color:white;">Restart Quiz</button>
+    <button onclick="document.getElementById('result-modal').style.display='none'" style="padding:10px 20px; background:#ddd; border:none; border-radius:5px; cursor:pointer;">Close</button>
+</div>
+
+<script>
+    const questions = [
+        {
+            en: "Which component is known as the 'Brain of Computer'?",
+            hi: "Computer system ka wo kaunsa component hai jise 'Computer ka Dimaag' kaha jata hai?",
+            options: ["Monitor", "CPU", "Keyboard", "Hard Disk"],
+            ans: 1
+        },
+        {
+            en: "Which unit performs math and logic calculations inside the CPU?",
+            hi: "CPU ke andar math aur logic se related calculations kaun karta hai?",
+            options: ["CU (Control Unit)", "MU (Memory Unit)", "ALU (Arithmetic Logic Unit)", "Input Unit"],
+            ans: 2
+        },
+        {
+            en: "Which of the following is NOT an 'Input Device'?",
+            hi: "Inmein se kaunsa ek 'Input Device' nahi hai?",
+            options: ["Mouse", "Scanner", "Printer", "Microphone"],
+            ans: 2
+        },
+        {
+            en: "Which characteristic reduces manual work and performs tasks automatically?",
+            hi: "Business Application ki wo kaunsi characteristic hai jo manual kaam ko kam karke machine se karwati hai?",
+            options: ["Integration", "Automation", "Scalability", "Purpose Driven"],
+            ans: 1
+        },
+        {
+            en: "If the software handles increasing data/users without failure, which characteristic is this?",
+            hi: "Agar software bina hang hue zyada data handle kar pa raha hai, to ye kaunsi characteristic hai?",
+            options: ["User Focused", "Scalability", "Data Handling", "Purpose Driven"],
+            ans: 1
+        },
+        {
+            en: "Connecting two different softwares (e.g., Billing and Inventory) is called:",
+            hi: "Do alag-alag softwares (jaise Billing aur Inventory) ko aapas mein jodna kya kahlata hai?",
+            options: ["Integration", "Automation", "Processing", "Analyze"],
+            ans: 0
+        },
+        {
+            en: "What is the main goal of the 'User Focused' characteristic?",
+            hi: "'User Focused' characteristic ka mukhya uddeshya kya hai?",
+            options: ["Secure Data", "Make software cheap", "Easy to use interface", "Automatic reporting"],
+            ans: 2
+        },
+        {
+            en: "Which system is at the bottom level of the Information System Pyramid?",
+            hi: "Information System ke pyramid mein sabse nichle (bottom) level par kaunsa system hota hai?",
+            options: ["MIS", "DSS", "TPS (Transaction Processing System)", "KMS"],
+            ans: 2
+        },
+        {
+            en: "What is the full form of TPS?",
+            hi: "TPS ka full form kya hai?",
+            options: ["Technical Processing System", "Transaction Processing System", "Total Process Solution", "Time Processing Software"],
+            ans: 1
+        },
+        {
+            en: "Railway Reservation System is an example of which application?",
+            hi: "Railway Reservation System kis type ke application ka example hai?",
+            options: ["DSS", "MIS", "TPS", "OAS"],
+            ans: 2
+        },
+        {
+            en: "Which system is used by Middle Managers for weekly/monthly reports?",
+            hi: "Middle Managers dwara weekly ya monthly reports dekhne ke liye kaunsa system use kiya jata hai?",
+            options: ["TPS", "MIS", "OAS", "Hardware"],
+            ans: 1
+        },
+        {
+            en: "From where does MIS receive its input data?",
+            hi: "MIS kis system se data input leta hai?",
+            options: ["DSS", "TPS", "OAS", "Direct User"],
+            ans: 1
+        },
+        {
+            en: "Which system is used by Senior Management for 'What-if' analysis?",
+            hi: "Senior Management complex decisions lene ke liye (jaise: 'What-if' analysis) kiska use karte hain?",
+            options: ["TPS", "DSS (Decision Support System)", "MIS", "KMS"],
+            ans: 1
+        },
+        {
+            en: "MS Word, Excel, and Email are examples of:",
+            hi: "MS Word, Excel aur Email systems kiske examples hain?",
+            options: ["OAS (Office Automation System)", "TPS", "DSS", "MIS"],
+            ans: 0
+        },
+        {
+            en: "What is the full form of KMS?",
+            hi: "KMS ka full form kya hai?",
+            options: ["Key Management System", "Knowledge Management System", "Keyboard Master Software", "Known Member System"],
+            ans: 1
+        },
+        {
+            en: "Why is it important for a Business App to be 'Purpose Driven'?",
+            hi: "Business Application ka 'Purpose Driven' hona kyu zaroori hai?",
+            options: ["To look good", "To be cheap", "To solve specific problems", "For gaming"],
+            ans: 2
+        },
+        {
+            en: "Which of the following is NOT part of Data Handling?",
+            hi: "Data Handling characteristic mein kya shamil NAHI hai?",
+            options: ["Storing Data", "Processing Data", "Manufacturing Hardware", "Retrieving Data"],
+            ans: 2
+        },
+        {
+            en: "Which system is mostly used at the Strategic Level (Top Management)?",
+            hi: "Kaunsa system 'Strategic Level' (Top Management) par sabse zyada use hota hai?",
+            options: ["TPS", "OAS", "ESS / DSS", "MIS"],
+            ans: 2
+        },
+        {
+            en: "What is the main function of the Control Unit (CU)?",
+            hi: "Control Unit (CU) ka mukhya kaam kya hai?",
+            options: ["Store Data", "Control instruction/data flow", "Perform Calculations", "Print Output"],
+            ans: 1
+        },
+        {
+            en: "Patient Registration in a hospital is an example of:",
+            hi: "Hospital mein patient ka registration karna kiska example hai?",
+            options: ["DSS", "TPS", "MIS", "KMS"],
+            ans: 1
+        }
+    ];
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const container = document.getElementById('quiz-container');
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('quizForm').style.display = 'block';
+
+        questions.forEach((q, index) => {
+            const card = document.createElement('div');
+            card.className = 'question-card';
+
+            let optionsHtml = '<div class="options-grid">';
+            q.options.forEach((opt, i) => {
+                optionsHtml += `
+                    <label class="option-label">
+                        <input type="radio" name="q${index}" value="${i}">
+                        <span>${opt}</span>
+                    </label>
+                `;
+            });
+            optionsHtml += '</div>';
+
+            card.innerHTML = `
+                <div class="q-header">
+                    <span class="q-eng">Q${index + 1}. ${q.en}</span>
+                    <span class="q-hin">${q.hi}</span>
+                </div>
+                ${optionsHtml}
+                <div id="feedback-${index}" class="feedback"></div>
+            `;
+            container.appendChild(card);
+        });
+    });
+
+    function submitQuiz() {
+        let score = 0;
+        let answered = 0;
+
+        questions.forEach((q, index) => {
+            const selected = document.querySelector(`input[name="q${index}"]:checked`);
+            const feedback = document.getElementById(`feedback-${index}`);
+            
+            feedback.className = 'feedback'; // Reset
+            feedback.style.display = 'block';
+
+            if (selected) {
+                answered++;
+                const val = parseInt(selected.value);
+                if (val === q.ans) {
+                    score++;
+                    feedback.innerHTML = "✅ <strong>Correct!</strong> / <em>Sahi Jawab</em>";
+                    feedback.classList.add('correct');
+                } else {
+                    feedback.innerHTML = `❌ <strong>Wrong.</strong> The correct answer is: <b>${q.options[q.ans]}</b>`;
+                    feedback.classList.add('wrong');
+                }
+            } else {
+                feedback.innerHTML = `⚠️ <strong>Not Attempted.</strong> Correct answer: <b>${q.options[q.ans]}</b>`;
+                feedback.classList.add('wrong');
+            }
+        });
+
+        const resultModal = document.getElementById('result-modal');
+        const scoreDisplay = document.getElementById('score-display');
+        const scoreMsg = document.getElementById('score-msg');
+
+        scoreDisplay.innerText = `Your Score: ${score} / ${questions.length}`;
+        
+        if(score >= 14) {
+            scoreMsg.innerHTML = "🎉 Excellent! You passed. <br> <em>Bahut badhiya! Aap pass ho gaye.</em>";
+            scoreDisplay.style.color = "#166534";
+        } else {
+            scoreMsg.innerHTML = "😐 Keep practicing. <br> <em>Thodi aur practice ki zaroorat hai.</em>";
+            scoreDisplay.style.color = "#991b1b";
+        }
+
+        resultModal.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
